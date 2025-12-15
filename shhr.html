@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مميّز الشهر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --gold:#ffd700;
+  --green:#0fbf9a;
+  --bg1:#032019;
+  --bg2:#020a08;
+}
+
+html,body{
+  margin:0;
+  height:100%;
+  font-family:"Cairo",Arial;
+  background:radial-gradient(circle at top,var(--bg1),var(--bg2) 60%,#000);
+  color:#fff;
+  overflow:hidden;
+}
+
+/* الصفحات */
+.page{
+  position:absolute;
+  inset:0;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:30px;
+}
+.page.active{display:flex}
+
+/* زر المسؤول */
+.admin-btn{
+  position:fixed;
+  top:15px;
+  left:15px;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  background:rgba(15,191,154,.25);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  opacity:.6;
+  z-index:10;
+}
+.admin-btn:hover{opacity:1}
+
+/* ===== مميز الشهر ===== */
+.featured-box{
+  animation:enter 2.5s ease forwards;
+  opacity:0;
+}
+@keyframes enter{
+  from{opacity:0;transform:scale(.7);filter:blur(30px)}
+  to{opacity:1;transform:scale(1);filter:blur(0)}
+}
+
+.avatar{
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  padding:8px;
+  background:linear-gradient(135deg,var(--gold),#fff,var(--gold));
+  box-shadow:0 0 60px rgba(255,215,0,.9);
+  margin:auto;
+}
+.avatar img{
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  object-fit:cover;
+}
+
+.name{
+  margin-top:25px;
+  font-size:54px;
+  font-weight:900;
+  text-shadow:0 0 30px rgba(255,215,0,.9);
+}
+
+/* ===== كرت ===== */
+.card{
+  width:100%;
+  max-width:1100px;
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(18px);
+  padding:30px;
+  border-radius:26px;
+}
+
+/* الجدول */
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,td{
+  padding:14px;
+  border-bottom:1px solid rgba(255,255,255,.25);
+  text-align:center;
+}
+th{color:var(--green)}
+
+button{
+  border:none;
+  padding:6px 14px;
+  border-radius:14px;
+  cursor:pointer;
+}
+.view{background:var(--green);color:#000}
+.ctrl{background:#333;color:#fff;margin:2px}
+input{
+  padding:8px;
+  border-radius:10px;
+  border:none;
+  margin:4px;
+  width:100%;
+}
+</style>
+</head>
+
+<body>
+
+<div class="admin-btn" onclick="login()">⚙</div>
+
+<!-- صفحة مميز الشهر -->
+<div class="page active" id="featured">
+  <div class="featured-box">
+    <div class="avatar">
+      <img id="avatar" src="https://i.postimg.cc/9Qf30pth/1-54a09e89.png">
+    </div>
+    <div class="name" id="fname">اسم الشخص</div>
+    <div style="margin-top:10px">⭐ مميّز الشهر</div>
+  </div>
+</div>
+
+<!-- صفحة المهام -->
+<div class="page" id="tasks">
+  <div class="card">
+    <h2>📋 مهام المدربين</h2>
+
+    <table id="taskTable"></table>
+
+    <!-- قائمة المسؤول -->
+    <div id="adminPanel" style="display:none;margin-top:20px">
+      <hr style="opacity:.3">
+      <h3>⚙️ قائمة المسؤول</h3>
+
+      <input id="n" placeholder="الاسم">
+      <input id="c" placeholder="الكود">
+      <input id="t" placeholder="المهمة">
+
+      <button class="ctrl" onclick="saveTask()">➕ حفظ / تعديل مهمة</button>
+      <button class="ctrl" onclick="resetAllViews()">🔄 إعادة تعيين الاطلاع</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PASS="1234";
+
+const data = JSON.parse(localStorage.getItem("data")) || {
+  featuredName:"اسم الشخص",
+  tasks:[
+    {name:"محمد",code:"P-101",task:"تنظيم الميدان",viewed:false},
+    {name:"أحمد",code:"P-102",task:"مرافقة السجناء",viewed:false}
+  ]
+};
+
+fname.innerText=data.featuredName;
+
+setTimeout(()=>{
+  featured.classList.remove("active");
+  tasks.classList.add("active");
+},8000);
+
+let isAdmin=false;
+let editIndex=null;
+
+function render(){
+  taskTable.innerHTML=`
+    <tr>
+      <th>الاسم</th>
+      <th>الكود</th>
+      <th>المهمة</th>
+      <th>الحالة</th>
+      <th>إجراء</th>
+      ${isAdmin?'<th>تحكم</th>':''}
+    </tr>
+  `;
+  data.tasks.forEach((r,i)=>{
+    taskTable.innerHTML+=`
+      <tr>
+        <td>${r.name}</td>
+        <td>${r.code}</td>
+        <td>${r.task}</td>
+        <td>${r.viewed?'تم الاطلاع':'لم يتم الاطلاع'}</td>
+        <td>
+          ${!r.viewed?`<button class="view" onclick="markViewed(${i})">اطلاع</button>`:'—'}
+        </td>
+        ${isAdmin?`
+        <td>
+          <button class="ctrl" onclick="edit(${i})">✏️</button>
+          <button class="ctrl" onclick="del(${i})">🗑️</button>
+        </td>`:''}
+      </tr>
+    `;
+  });
+}
+render();
+
+/* المدرب */
+function markViewed(i){
+  data.tasks[i].viewed=true;
+  localStorage.setItem("data",JSON.stringify(data));
+  render();
+}
+
+/* المسؤول */
+function login(){
+  if(prompt("رمز المسؤول")===PASS){
+    isAdmin=true;
+    adminPanel.style.display="block";
+    render();
+  }
+}
+function saveTask(){
+  const obj={name:n.value,code:c.value,task:t.value,viewed:false};
+  if(editIndex!==null){
+    data.tasks[editIndex]=obj;
+    editIndex=null;
+  }else{
+    data.tasks.push(obj);
+  }
+  localStorage.setItem("data",JSON.stringify(data));
+  n.value=c.value=t.value="";
+  render();
+}
+function edit(i){
+  const r=data.tasks[i];
+  n.value=r.name;
+  c.value=r.code;
+  t.value=r.task;
+  editIndex=i;
+}
+function del(i){
+  data.tasks.splice(i,1);
+  localStorage.setItem("data",JSON.stringify(data));
+  render();
+}
+function resetAllViews(){
+  data.tasks.forEach(t=>t.viewed=false);
+  localStorage.setItem("data",JSON.stringify(data));
+  render();
+}
+</script>
+
+</body>
+</html>
